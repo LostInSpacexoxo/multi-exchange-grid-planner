@@ -39,7 +39,8 @@
     "decimal.js": "10.6.0",
     "gateio-api": "1.9.0",
     "kucoin-api": "2.8.1",
-    "okx-api": "3.4.0"
+    "okx-api": "3.4.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
