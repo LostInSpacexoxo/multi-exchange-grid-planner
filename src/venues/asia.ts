@@ -253,7 +253,7 @@ export function htx(perp: boolean, auth?: Auth): Client {
   const c = new HtxSpot(auth);
   return {
     async markets() {
-      return (await c.getMarketSymbolsSettings({ symbols: "NA" })).data
+      return (await c.getMarketSymbolsSettings()).data
         .filter(
           (x) =>
             x.state === "online" &&
