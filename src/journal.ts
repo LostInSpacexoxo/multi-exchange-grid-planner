@@ -32,7 +32,11 @@ const entry = z
       .string()
       .regex(/^\d+(\.\d+)?$/)
       .refine((v) => new D(v).gt(0)),
-    clientOrderId: identifier.optional(),
+    clientOrderId: identifier,
+    createdAt: z.iso.datetime(),
+    side: z.enum(["buy", "sell"]),
+    price: z.string().regex(/^\d+(\.\d+)?$/),
+    size: z.string().regex(/^\d+(\.\d+)?$/),
     orderId: identifier.optional(),
     status: z.enum(["pending", "open", "cancelled"]),
   })
@@ -141,7 +145,7 @@ export function deploy(
     const { id, symbol, asset } = g.instrument;
     const submitted = [];
     for (const order of g.orders) {
-      const clientOrderId = client.clientId?.();
+      const clientOrderId = client.clientId();
       const row: Entry = {
         id,
         symbol,
@@ -150,17 +154,17 @@ export function deploy(
         market: g.market,
         accountHash: accountHash(auth),
         notionalUsd: order.notionalUsd,
+        createdAt: new Date().toISOString(),
+        side: order.side,
+        price: order.price,
+        size: order.size,
         clientOrderId,
         status: "pending",
       };
       rows.push(row);
       write(opts.file, rows);
       try {
-        const result = await client.place(
-          g.instrument,
-          order,
-          clientOrderId ?? "",
-        );
+        const result = await client.place(g.instrument, order, clientOrderId);
         row.orderId = result.orderId;
         row.clientOrderId = result.clientOrderId || clientOrderId;
         row.status = "open";

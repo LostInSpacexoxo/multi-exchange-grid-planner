@@ -109,16 +109,18 @@ export function kraken(perp: boolean, auth?: Auth): Client {
       async book(symbol) {
         return depth((await c.getOrderbook({ symbol })).orderBook);
       },
-      async place(m, o) {
+      clientId: () => c.generateNewOrderID(),
+      async place(m, o, clientId) {
         const { sendStatus: r } = await c.submitOrder({
           symbol: m.id,
           orderType: "lmt",
+          cliOrdId: clientId,
           limitPrice: exact(o.price),
           size: exact(o.size),
           side: o.side,
         });
         check(["placed", "filled", "partiallyFilled"].includes(r.status));
-        return receipt(r.order_id, r.cliOrdId);
+        return receipt(r.order_id, r.cliOrdId || clientId);
       },
       async cancel(_, order_id) {
         check(
@@ -151,15 +153,17 @@ export function kraken(perp: boolean, auth?: Auth): Client {
       check(b);
       return depth(b);
     },
-    async place(m, o) {
+    clientId: () => c.generateNewOrderID(),
+    async place(m, o, clientId) {
       const r = await c.submitOrder({
         pair: m.id,
         type: o.side,
         ordertype: "limit",
+        cl_ord_id: clientId,
         price: o.price,
         volume: o.size,
       });
-      return receipt(r.result.txid?.[0]);
+      return receipt(r.result.txid?.[0], clientId);
     },
     async cancel(_, txid) {
       check((await c.cancelOrder({ txid })).result.count === 1);

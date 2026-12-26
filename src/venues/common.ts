@@ -17,7 +17,7 @@ export interface Target {
 export interface Client {
   markets(): Promise<Instrument[]>;
   book(id: string): Promise<Book>;
-  clientId?(): string;
+  clientId(): string;
   place(m: Instrument, o: Order, clientId: string): Promise<Receipt>;
   cancel(m: Target, orderId: string): Promise<void>;
 }
@@ -74,8 +74,8 @@ export function rules(
     symbol: symbol.toUpperCase().replace(/^XBT\//, "BTC/"),
     tick: dec(tick),
     lot: new D(dec(lot)).mul(multiplier).toString(),
-    minSize: new D(dec(minSize)).mul(multiplier).toString(),
-    minNotional: dec(minNotional),
+    minSize: new D(dec(minSize ?? lot)).mul(multiplier).toString(),
+    minNotional: dec(minNotional ?? 0),
     contract: contract == null ? undefined : multiplier,
   };
 }

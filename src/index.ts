@@ -31,5 +31,16 @@ export async function plan(
     "Symbol unavailable or ambiguous. Check markets for this venue and market",
   );
   const book = await client.book(instrument.id);
-  return { exchange, market, ...grid(input, instrument, book) };
+  return {
+    exchange,
+    market,
+    ...grid(
+      {
+        ...input,
+        feeBps: input.feeBps ?? (exchange === "hyperliquid" ? "20" : "10"),
+      },
+      instrument,
+      book,
+    ),
+  };
 }

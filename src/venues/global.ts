@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { MainClient, USDMClient } from "binance";
 import { RestClientV5 } from "bybit-api";
 import { RestClient } from "okx-api";
@@ -127,8 +128,10 @@ export function bybit(perp: boolean, auth?: Auth): Client {
       });
       return top(b.b[0]?.[0], b.a[0]?.[0]);
     },
-    async place(m, o) {
+    clientId: () => randomBytes(16).toString("hex"),
+    async place(m, o, orderLinkId) {
       const r = await c.submitOrder({
+        orderLinkId,
         category,
         symbol: m.id,
         side: o.side === "buy" ? "Buy" : "Sell",
@@ -137,7 +140,7 @@ export function bybit(perp: boolean, auth?: Auth): Client {
         price: o.price,
       });
       check(r.retCode === 0);
-      return receipt(r.result.orderId, r.result.orderLinkId);
+      return receipt(r.result.orderId, r.result.orderLinkId || orderLinkId);
     },
     async cancel(m, orderId) {
       const r = await c.cancelOrder({ category, symbol: m.id, orderId });
@@ -174,8 +177,10 @@ export function okx(perp: boolean, auth?: Auth): Client {
       check(b);
       return depth(b);
     },
-    async place(m, o) {
+    clientId: () => randomBytes(16).toString("hex"),
+    async place(m, o, clOrdId) {
       const [r] = await c.submitOrder({
+        clOrdId,
         instId: m.id,
         tdMode: perp ? "cross" : "cash",
         side: o.side,
@@ -184,7 +189,7 @@ export function okx(perp: boolean, auth?: Auth): Client {
         px: o.price,
       });
       check(r?.sCode === "0");
-      return receipt(r.ordId, r.clOrdId);
+      return receipt(r.ordId, r.clOrdId || clOrdId);
     },
     async cancel(m, ordId) {
       const [r] = await c.cancelOrder({ instId: m.id, ordId });
@@ -233,13 +238,15 @@ export function bitget(perp: boolean, auth?: Auth): Client {
           : (await c.getSpotOrderBookDepth({ symbol, limit: "5" })).data,
       );
     },
-    async place(m, o) {
+    clientId: () => randomBytes(16).toString("hex"),
+    async place(m, o, clientOid) {
       const common = {
         symbol: m.id,
         orderType: "limit",
         side: o.side,
         size: o.size,
         price: o.price,
+        clientOid,
         force: "gtc",
       } as const;
       const r = perp
@@ -251,7 +258,7 @@ export function bitget(perp: boolean, auth?: Auth): Client {
           })
         : await c.spotSubmitOrder(common);
       check(r.code === "00000");
-      return receipt(r.data.orderId, r.data.clientOid);
+      return receipt(r.data.orderId, r.data.clientOid || clientOid);
     },
     async cancel(m, orderId) {
       const r = perp

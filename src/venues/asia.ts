@@ -1,3 +1,4 @@
+import { randomBytes, randomInt } from "node:crypto";
 import { RestClient as Gate } from "gateio-api";
 import { FuturesClient as KuFutures, SpotClient as KuSpot } from "kucoin-api";
 import {
@@ -48,15 +49,17 @@ export function gateio(perp: boolean, auth?: Auth): Client {
         const b = await c.getFuturesOrderBook({ settle, contract, limit: 5 });
         return top(b.bids[0]?.p, b.asks[0]?.p);
       },
-      async place(m, o) {
+      clientId: () => "t-" + randomBytes(12).toString("hex"),
+      async place(m, o, text) {
         const r = await c.submitFuturesOrder({
+          text,
           settle,
           contract: m.id,
           price: o.price,
           size: exact(quantity(m, o)) * (o.side === "buy" ? 1 : -1),
           tif: "gtc",
         });
-        return receipt(r.id, r.text);
+        return receipt(r.id, r.text || text);
       },
       async cancel(_, order_id) {
         check(
@@ -83,15 +86,17 @@ export function gateio(perp: boolean, auth?: Auth): Client {
     async book(currency_pair) {
       return depth(await c.getSpotOrderBook({ currency_pair, limit: 5 }));
     },
-    async place(m, o) {
+    clientId: () => "t-" + randomBytes(12).toString("hex"),
+    async place(m, o, text) {
       const r = await c.submitSpotOrder({
+        text,
         currency_pair: m.id,
         type: "limit",
         side: o.side,
         amount: o.size,
         price: o.price,
       });
-      return receipt(r.id, r.text);
+      return receipt(r.id, r.text || text);
     },
     async cancel(m, order_id) {
       check(
@@ -219,8 +224,10 @@ export function htx(perp: boolean, auth?: Auth): Client {
             .tick,
         );
       },
-      async place(m, o) {
+      clientId: () => String(randomInt(1, 1e14)),
+      async place(m, o, clientId) {
         const r = await c.submitLinearSwapCrossOrder({
+          client_order_id: Number(clientId),
           contract_code: m.id,
           direction: o.side,
           price: o.price,
@@ -229,7 +236,7 @@ export function htx(perp: boolean, auth?: Auth): Client {
           lever_rate: 1,
           order_price_type: "limit",
         });
-        return receipt(r.data.order_id_str ?? r.data.order_id);
+        return receipt(r.data.order_id_str ?? r.data.order_id, clientId);
       },
       async cancel(m, order_id) {
         check(
@@ -246,7 +253,7 @@ export function htx(perp: boolean, auth?: Auth): Client {
   const c = new HtxSpot(auth);
   return {
     async markets() {
-      return (await c.getMarketSymbolsSettings()).data
+      return (await c.getMarketSymbolsSettings({ symbols: "NA" })).data
         .filter(
           (x) =>
             x.state === "online" &&

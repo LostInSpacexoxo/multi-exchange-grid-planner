@@ -15,7 +15,7 @@ export const help = `multi-exchange-grid-planner 0.1.0
 GRID  --symbol BTC/USDT --lower P --upper P --levels N --budget-usd USD
       [--mode arithmetic|geometric] [--fee-bps 10]
 All commands accept --market spot|perp and --format table|json.
-Default spot, arithmetic, table. Cleanup includes both markets unless specified.
+Default spot, arithmetic, table. Hyperliquid defaults to 20 bps per side including builder allowance. Cleanup includes both markets unless specified.
 Exchanges: ${exchanges.join(", ")}
 Dry-run by default. Live requires venue credentials. Hard maximum $100/order, $250 total, 20 open orders.
 ${notice}`;
@@ -177,6 +177,7 @@ export async function run(
             symbol,
             mid: g.mid,
             spreadBps: g.spreadBps,
+            feeBps: g.feeBps,
             minSpacingBps: intervals.length
               ? D.min(...intervals.map((o) => o.spacingBps!)).toString()
               : "-",

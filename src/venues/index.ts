@@ -20,6 +20,7 @@ export type Exchange = keyof typeof factories;
 export const exchanges = Object.keys(factories) as Exchange[];
 export function venue(name: Exchange, market: Market, auth?: Auth) {
   check(exchanges.includes(name), "Unknown exchange");
+  check(market === "spot" || market === "perp", "Unknown market");
   return factories[name](market === "perp", auth);
 }
 export const notice =
@@ -30,8 +31,8 @@ export function credentials(
   env: NodeJS.ProcessEnv,
 ): Auth {
   check(
-    !Object.keys(process.env).some(
-      (k) => k.endsWith("TRACE") && process.env[k],
+    !["KRAKEN", "BYBIT", "HTX", "GATE", "KUCOIN", "CB", "BITGET"].some(
+      (prefix) => process.env[prefix + "TRACE"],
     ),
     "Disable SDK tracing before live use",
   );
